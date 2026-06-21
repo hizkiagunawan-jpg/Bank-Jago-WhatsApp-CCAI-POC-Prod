@@ -104,6 +104,20 @@ export default function WhatsAppDevice({
     }
   };
 
+  // Customer picked an option from a bot dropdown widget: lock the widget and send the value.
+  const handleOptionSelect = async (msgId: string, value: string) => {
+    if (isSending || isInitializing) return;
+    setChatHistory(prev => prev.map(m => (m.id === msgId ? { ...m, optionsUsed: true } : m)));
+    setIsSending(true);
+    try {
+      await onCustomerSendMessage(value);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   return (
     <div className="flex flex-col items-center">
       {/* Smartphone frame container (Premium Light Chrome/Silver/Platinum styling) */}
@@ -410,43 +424,61 @@ export default function WhatsAppDevice({
 
                   const isUser = msg.sender === "user";
                   return (
-                    <div
-                      key={msg.id}
-                      id={`chat-msg-${msg.id}`}
-                      className={`max-w-[78%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed relative flex flex-col shadow-xs transition-all duration-300 ${
-                        isUser
-                          ? "self-end bg-[#d9fdd3] text-[#111b21] rounded-tr-none"
-                          : msg.sender === "agent"
-                          ? "self-start bg-[#fffdf0] text-[#111b21] rounded-tl-none border-l-4 border-l-[#ffb300]"
-                          : "self-start bg-white text-[#111b21] rounded-tl-none"
-                      }`}
-                    >
-                      {/* Live Employee Badge if Agent Sender */}
-                      {msg.sender === "agent" && (
-                        <div className="flex items-center gap-1.5 text-[9.5px] text-[#b28200] font-extrabold mb-1.5 uppercase tracking-wider select-none border-b border-amber-100 pb-1">
-                          <User className="w-3 h-3 fill-[#ffb300]/10 shrink-0 text-[#b28200]" />
-                          <span>LIVE CARE AGENT (HIZKIA)</span>
-                          <span className="bg-[#ffb300] text-black px-1 rounded-sm text-[8px] tracking-wide animate-pulse-slow font-extrabold uppercase ml-1">LIVE</span>
-                        </div>
-                      )}
-
-                      {/* Bot Identifier */}
-                      {msg.sender === "bot" && (
-                        <div className="text-[10px] text-[#008069] font-extrabold mb-1 select-none uppercase tracking-wider">
-                          🤖 Tanya Jago
-                        </div>
-                      )}
-
-                      {/* Message Content */}
-                      <p className="whitespace-pre-wrap pr-10 text-[13.5px] leading-relaxed text-[#111b21] font-normal">{msg.text}</p>
-                      
-                      {/* Timestamp & Double Checkmarks inside bubble */}
-                      <div className="absolute bottom-1 right-2 flex items-center gap-1 select-none">
-                        <span className="text-[9px] text-[#667781] font-medium">{msg.timestamp}</span>
-                        {isUser && (
-                          <CheckCheck className={`w-3.5 h-3.5 ${isEscalated ? "text-[#53bdeb]" : "text-neutral-400"}`} />
+                    <div key={msg.id} className="flex flex-col gap-1.5 w-full">
+                      <div
+                        id={`chat-msg-${msg.id}`}
+                        className={`max-w-[78%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed relative flex flex-col shadow-xs transition-all duration-300 ${
+                          isUser
+                            ? "self-end bg-[#d9fdd3] text-[#111b21] rounded-tr-none"
+                            : msg.sender === "agent"
+                            ? "self-start bg-[#fffdf0] text-[#111b21] rounded-tl-none border-l-4 border-l-[#ffb300]"
+                            : "self-start bg-white text-[#111b21] rounded-tl-none"
+                        }`}
+                      >
+                        {/* Live Employee Badge if Agent Sender */}
+                        {msg.sender === "agent" && (
+                          <div className="flex items-center gap-1.5 text-[9.5px] text-[#b28200] font-extrabold mb-1.5 uppercase tracking-wider select-none border-b border-amber-100 pb-1">
+                            <User className="w-3 h-3 fill-[#ffb300]/10 shrink-0 text-[#b28200]" />
+                            <span>LIVE CARE AGENT (HIZKIA)</span>
+                            <span className="bg-[#ffb300] text-black px-1 rounded-sm text-[8px] tracking-wide animate-pulse-slow font-extrabold uppercase ml-1">LIVE</span>
+                          </div>
                         )}
+
+                        {/* Bot Identifier */}
+                        {msg.sender === "bot" && (
+                          <div className="text-[10px] text-[#008069] font-extrabold mb-1 select-none uppercase tracking-wider">
+                            🤖 Tanya Jago
+                          </div>
+                        )}
+
+                        {/* Message Content */}
+                        <p className="whitespace-pre-wrap pr-10 text-[13.5px] leading-relaxed text-[#111b21] font-normal">{msg.text}</p>
+
+                        {/* Timestamp & Double Checkmarks inside bubble */}
+                        <div className="absolute bottom-1 right-2 flex items-center gap-1 select-none">
+                          <span className="text-[9px] text-[#667781] font-medium">{msg.timestamp}</span>
+                          {isUser && (
+                            <CheckCheck className={`w-3.5 h-3.5 ${isEscalated ? "text-[#53bdeb]" : "text-neutral-400"}`} />
+                          )}
+                        </div>
                       </div>
+
+                      {/* WhatsApp Business suggested answers style buttons stacked vertically below the bubble */}
+                      {msg.sender === "bot" && msg.options && msg.options.length > 0 && !msg.optionsUsed && (
+                        <div className="flex flex-col gap-1.5 w-full max-w-[78%] self-start animate-fade-in pl-1">
+                          {msg.options.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              disabled={isEscalated || isSending}
+                              onClick={() => handleOptionSelect(msg.id, opt.value)}
+                              className="w-full bg-white hover:bg-neutral-50 active:bg-neutral-100 border border-slate-200/80 hover:border-slate-300 py-3 px-4 rounded-xl text-center text-[13px] font-bold text-[#007aff] hover:text-[#005ec2] active:scale-[0.98] shadow-xs cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center"
+                            >
+                              {opt.text}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

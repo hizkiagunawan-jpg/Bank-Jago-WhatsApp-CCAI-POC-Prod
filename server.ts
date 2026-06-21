@@ -9,7 +9,7 @@ import { createServer as createViteServer } from "vite";
 
 const app = express();
 const PORT = 3000;
-const ACTUAL_BACKEND = "https://banking-chatbot-571384310908.asia-southeast2.run.app";
+const ACTUAL_BACKEND = "https://banking-chatbot-prod-571384310908.asia-southeast2.run.app";
 
 app.use(express.json());
 
