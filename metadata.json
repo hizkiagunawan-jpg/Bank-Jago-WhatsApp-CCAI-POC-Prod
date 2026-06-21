@@ -1,0 +1,8 @@
+{
+  "name": "Bank Jago WhatsApp CCAI POC Prod",
+  "description": "High-fidelity Proof of Concept demonstrating WhatsApp chat with Google CCAI Dialogflow CX bot and seamless live-agent handoff with real-time status updates and interactive CRM Agent Assist panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
